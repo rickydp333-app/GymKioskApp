@@ -402,7 +402,7 @@ const persistentStore = createPersistentStore({ sourceDataDir: path.join(__dirna
 const websiteSync = createWebsiteSync({ store: persistentStore });
 const DATA_DIR = persistentStore.dataDir;
 const racquetballStore = createRacquetballStore({ dataDir: DATA_DIR });
-const league = createLeague({ dataDir: DATA_DIR });
+const league = createLeague({ dataDir: DATA_DIR, adminEmails: [...RACQUETBALL_ADMIN_EMAILS] });
 const leagueMailer = createLeagueMailer({ league, transporter: alertTransporter, from: ALERT_EMAIL_FROM });
 const WORKOUTS_FILE = persistentStore.databasePath;
 const USERS_FILE = persistentStore.databasePath;
@@ -676,11 +676,17 @@ app.post('/api/racquetball/confirmation/review', (req, res) => {
 });
 app.post('/api/racquetball/confirmation/respond', (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  leagueOperation(res, () => league.respond({ ...req.body, token: String(req.body?.token || ''), requestId: undefined, email: undefined }));
+  leagueOperation(res, () => {
+    const result = league.respond({ ...req.body, token: String(req.body?.token || ''), requestId: undefined, email: undefined });
+    void leagueMailer.flush();
+    return result;
+  });
 });
-app.post('/api/racquetball/requests/:id/respond', requireLeaguePlayer, (req, res) => leagueOperation(res, () => league.respond({
-  requestId: req.params.id, email: req.leagueEmail, decision: req.body.decision, option: req.body.option
-})));
+app.post('/api/racquetball/requests/:id/respond', requireLeaguePlayer, (req, res) => leagueOperation(res, () => {
+  const result = league.respond({ requestId: req.params.id, email: req.leagueEmail, decision: req.body.decision, option: req.body.option });
+  void leagueMailer.flush();
+  return result;
+}));
 
 function requireRacquetballAdmin(req, res, next) {
   res.setHeader('Cache-Control', 'no-store');

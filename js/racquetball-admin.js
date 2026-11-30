@@ -57,7 +57,7 @@
       }
       if (!result.success || !Array.isArray(result.players)) throw new Error('The server returned an invalid player list.');
       players = result.players;
-      for (const [id, label] of [['eventPlayer1', 'Choose player 1'], ['eventPlayer2', 'Choose player 2']]) {
+      for (const [id, label] of [['eventPlayer1', 'Choose home player'], ['eventPlayer2', 'Choose away player']]) {
         const selected = element(id).value;
         element(id).replaceChildren(new Option(label, ''));
         players.forEach(player => element(id).add(new Option(`${player.fullName} (${player.email})`, player.email)));
@@ -241,7 +241,7 @@
         const article = document.createElement('article'); article.className = 'schedule-entry';
         const heading = document.createElement('h3'); heading.textContent = entry.title;
         const summary = document.createElement('p');
-        summary.textContent = `${entry.date}: ${entry.player1Name || 'Unassigned'} vs ${entry.player2Name || 'Unassigned'} · ${entry.status}\n${entry.result ? JSON.stringify(entry.result.games) : ''}\n${entry.requests.map(request => `${request.type}: ${request.status} ${JSON.stringify(request.payload)}`).join('\n')}`;
+        summary.textContent = `${entry.date}: ${entry.player1Name || 'Unassigned'} (home) vs ${entry.player2Name || 'Unassigned'} (away) · ${entry.status}\n${entry.result ? JSON.stringify(entry.result.games) : ''}\n${entry.requests.map(request => `${request.type}: ${request.status} ${JSON.stringify(request.payload)}`).join('\n')}`;
         article.append(heading, summary);
         if (!entry.player1 || !entry.player2) return article;
         const form = document.createElement('form'), inputs = [];

@@ -23,7 +23,7 @@
         <li><strong>1 point:</strong> Losing in two games while scoring 20 or more total points.</li>
         <li><strong>0 points:</strong> Losing in two games with fewer than 20 total points, or forfeiting.</li>
       </ul>
-      <p>Only opponent-confirmed or admin-resolved results count. Forfeits add no artificial game scores. Ranking: league points, matches won, then scored-point differential. Equal records share rank.</p>
+      <p>The home player enters the score and the away player confirms or disputes it. Only opponent-confirmed or admin-resolved results count. Forfeits add no artificial game scores. Ranking: league points, matches won, then scored-point differential. Equal records share rank.</p>
     </section>
     <section id="leagueLogin" class="league-panel" hidden>
       <h2>Player Sign In</h2><p>Use the same email and four-digit PIN as your kiosk Racquetball registration. Online match actions require internet.</p>
@@ -134,12 +134,12 @@
   }
   function gameForm(container, entry, save) {
     const form = document.createElement('form');
-    form.appendChild(textNode('p', `Enter scores in this order: ${entry.player1Name} (left), ${entry.player2Name} (right).`));
+    form.appendChild(textNode('p', `Enter scores in this order: ${entry.player1Name} (home, left), ${entry.player2Name} (away, right).`));
     const inputs = [];
     for (let game = 0; game < 3; game++) {
       const row = document.createElement('div'); row.className = 'league-game';
       for (let side = 0; side < 2; side++) {
-        const label = textNode('label', `Game ${game + 1} · ${side === 0 ? entry.player1Name : entry.player2Name}${game === 2 ? ' (if needed)' : ''}`);
+        const label = textNode('label', `Game ${game + 1} · ${side === 0 ? `${entry.player1Name} (home)` : `${entry.player2Name} (away)`}${game === 2 ? ' (if needed)' : ''}`);
         const input = document.createElement('input'); input.type = 'text'; input.inputMode = 'numeric'; input.pattern = '[0-9]{1,3}'; input.maxLength = 3; input.required = game < 2;
         label.appendChild(input); row.appendChild(label); inputs.push(input);
       }
@@ -215,7 +215,7 @@
   }
   function confirmation(container, request, respond) {
     container.replaceChildren();
-    container.appendChild(textNode('p', `${request.match.title} · ${request.match.player1Name} vs ${request.match.player2Name}`));
+    container.appendChild(textNode('p', `${request.match.title} · ${request.match.player1Name} (home) vs ${request.match.player2Name} (away)`));
     let choice = null;
     if (request.type === 'score') {
       const payload = request.payload;
@@ -237,13 +237,16 @@
       const articles = result.matches.filter(entry => !selectedDate || entry.date === selectedDate).map(entry => {
         const article = document.createElement('article'); article.className = 'league-match';
         article.append(textNode('h3', entry.title), textNode('p', `${entry.date} · ${entry.startTime} - ${entry.endTime} Eastern · ${entry.location}`),
-          textNode('p', `${entry.player1Name} vs ${entry.player2Name} · ${entry.status}`));
+          textNode('p', `${entry.player1Name} (home) vs ${entry.player2Name} (away) · ${entry.status}`));
         const dateButton = button('Select Match Date · Scores / Suggest Times', () => {
           document.dispatchEvent(new CustomEvent('league-select-date', { detail: entry.date }));
           status(`${entry.date} selected. Use the match controls below.`);
         });
         article.appendChild(dateButton);
-        if (entry.status === 'scheduled' || entry.status === 'pending') article.appendChild(button('Enter Game Scores', () => startAction(entry, 'score')));
+        if (entry.status === 'scheduled' || entry.status === 'pending') {
+          if (entry.mySide === 1) article.appendChild(button('Enter Game Scores', () => startAction(entry, 'score')));
+          else if (entry.mySide === 2) article.appendChild(textNode('p', 'The home player enters the score; you can confirm or dispute it.'));
+        }
         if (entry.status === 'scheduled') article.appendChild(button('Suggest Other Dates / Times', () => startAction(entry, 'reschedule')));
         if (entry.result) article.appendChild(textNode('p', entry.result.forfeit ? 'Confirmed forfeit.' : `Confirmed scores: ${entry.result.games.map(game => game.join('–')).join(', ')}`));
         for (const request of entry.pending) {
@@ -263,7 +266,7 @@
         return article;
       });
       el('leagueMatchRows').replaceChildren(...articles);
-      status(articles.length ? `Select your match${selectedDate ? ` on ${selectedDate}` : ''} to enter scores or suggest new times.` :
+      status(articles.length ? `Select your match${selectedDate ? ` on ${selectedDate}` : ''} to view your role or suggest new times.` :
         selectedDate ? `You have no assigned matches on ${selectedDate}. Choose My Scheduled Games to see all dates.` : 'You have no assigned matches yet.');
     } catch (error) { status(error.message); }
   }

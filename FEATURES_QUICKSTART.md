@@ -323,19 +323,26 @@ points; tiebreak wins 4; tiebreak losses 2; straight losses scoring at least 20
 total points earn 1, otherwise 0. Forfeiting earns 0 without artificial scores.
 Ranking uses points, wins, then scored-point differential; equal records tie.
 
-Either assigned player can submit a full match result. A durable email queue
-sends the opponent a confirmation link; standings change only after explicit
+Only the home player can submit a full match result. A durable email queue
+sends a score copy to the home player and a confirmation link to the away player;
+standings change only after explicit
 approval on the website. Visiting an email link alone does not approve anything.
 Links expire in seven days and cannot be reused. Rejected scores become disputes
-for admin resolution. Admins can confirm/correct a result or clear it to reopen
-a match; edits invalidate old confirmation requests.
+for admin resolution; configured Racquetball administrators receive the
+disputed score by email, and the home player is notified. An approved score
+triggers a confirmation email to the home player. Admins can confirm/correct a
+result or clear it to reopen a match; edits invalidate old confirmation requests.
+Existing requests made before the home-only rule remain valid for their original recipient.
 
 Players may suggest one to three alternative date/time slots. The opponent can
-select and accept one, or decline all. Acceptance checks conflicts again and
-updates the shared calendar. Both actions also work from My Scheduled Games
+select and accept one, or decline all on the website. Acceptance checks conflicts
+again, updates the shared calendar, and emails both players the selected time.
+Declining notifies the requester. Both actions also work from My Scheduled Games
 after sign-in. Confirmation emails use the existing `ALERT_SMTP_*` settings and
 `ALERT_EMAIL_FROM` sender; failed delivery retries every minute. Missing email
-configuration is reported in server logs, and requests remain pending.
+configuration is reported in server logs, and messages remain queued for retry.
+Disputes require `GYMKIOSK_RACQUETBALL_ADMIN_EMAILS` for email notifications;
+if it is missing, the dispute is saved but the player is told to contact an administrator.
 
 The Canadian rules panel is an original summary with official Racquetball Canada
 and IRF links. It explicitly distinguishes this local league's scoring format
