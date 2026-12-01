@@ -9,9 +9,10 @@
 .racquetball-calendar-toolbar h4 { font-size: 22px; text-align: center; margin: 0; }
 .racquetball-calendar-toolbar button { min-width: 0; width: 100%; min-height: 48px; padding: 8px; }
 #racquetballTodayBtn { min-width: 80px; }
-.racquetball-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid #718c8a; border-left: 1px solid #718c8a; }
+.racquetball-calendar { display: grid; grid-template-columns: repeat(7, minmax(95px, 1fr)); overflow-x: auto; border-top: 1px solid #718c8a; border-left: 1px solid #718c8a; }
 .racquetball-weekday { padding: 10px 2px; font-weight: 700; text-align: center; background: #173b32; border-right: 1px solid #718c8a; border-bottom: 1px solid #718c8a; }
-.racquetball-day { min-width: 0; height: 80px; padding: 10px; border: 0; border-right: 1px solid #718c8a; border-bottom: 1px solid #718c8a; background: #17222b; color: #f5f7fa; font-size: 20px; text-align: left; cursor: pointer; }
+.racquetball-day { min-width: 0; min-height: 80px; padding: 10px; border: 0; border-right: 1px solid #718c8a; border-bottom: 1px solid #718c8a; background: #17222b; color: #f5f7fa; font-size: 20px; text-align: left; cursor: pointer; }
+.racquetball-calendar-event { display: block; margin-top: 6px; font-size: 12px; line-height: 1.3; color: #84e5d4; overflow-wrap: anywhere; }
 .racquetball-day:disabled { background: #11181d; cursor: default; }
 .racquetball-day.is-today { box-shadow: inset 0 0 0 2px #ffe078; }
 .racquetball-day.is-selected { background: #12694f; }
@@ -38,7 +39,7 @@
   .racquetball-calendar-toolbar { grid-template-columns: 44px minmax(0, 1fr) 44px; }
   #racquetballTodayBtn { grid-column: 1 / -1; }
   .racquetball-calendar-toolbar h4 { font-size: 18px; }
-  .racquetball-day { height: 52px; font-size: 16px; padding: 6px; }
+  .racquetball-day { min-height: 52px; font-size: 16px; padding: 6px; }
   .racquetball-weekday { font-size: 12px; }
   .racquetball-key { font-size: 14px; }
   .racquetball-command-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }

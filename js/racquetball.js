@@ -41,8 +41,17 @@
       if (day !== null) {
         const date = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth(), day);
         const events = leagueEvents.filter(entry => entry.date === `${displayedMonth.getFullYear()}-${String(displayedMonth.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
-        cell.textContent = `${day}${events.length ? ` · ${events.length}` : ''}`;
-        cell.setAttribute('aria-label', date.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }));
+        const labels = events.map(entry => entry.player1Name && entry.player2Name
+          ? `${entry.player1Name} vs ${entry.player2Name}`
+          : entry.title.replace(/^Week \d+:\s*/, ''));
+        cell.textContent = String(day);
+        for (const label of labels) {
+          const item = document.createElement('span');
+          item.className = 'racquetball-calendar-event';
+          item.textContent = label;
+          cell.appendChild(item);
+        }
+        cell.setAttribute('aria-label', [date.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }), ...labels].join(', '));
         if (date.toDateString() === today.toDateString()) {
           cell.classList.add('is-today');
           cell.setAttribute('aria-current', 'date');

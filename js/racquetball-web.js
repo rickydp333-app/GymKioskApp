@@ -62,16 +62,19 @@
         button.setAttribute('aria-hidden', 'true');
       } else {
         const date = `${month}-${String(day).padStart(2, '0')}`;
-        const count = events.filter(event => event.date === date).length;
+        const entries = events.filter(event => event.date === date);
+        const labels = entries.map(event => event.player1Name && event.player2Name
+          ? `${event.player1Name} vs ${event.player2Name}`
+          : event.title.replace(/^Week \d+:\s*/, ''));
         button.textContent = String(day);
-        button.setAttribute('aria-label', `${dateLabel(date, { month: 'long', day: 'numeric', year: 'numeric' })}${count ? `, ${count} scheduled ${count === 1 ? 'event' : 'events'}` : ''}`);
+        button.setAttribute('aria-label', [dateLabel(date, { month: 'long', day: 'numeric', year: 'numeric' }), ...labels].join(', '));
         button.setAttribute('aria-pressed', String(date === selectedDate));
         if (date === easternToday()) button.setAttribute('aria-current', 'date');
-        if (count) {
-          const badge = document.createElement('span');
-          badge.className = 'event-count';
-          badge.textContent = `${count} ${count === 1 ? 'event' : 'events'}`;
-          button.appendChild(badge);
+        for (const label of labels) {
+          const item = document.createElement('span');
+          item.className = 'calendar-event';
+          item.textContent = label;
+          button.appendChild(item);
         }
         button.addEventListener('click', () => {
           selectedDate = date;
