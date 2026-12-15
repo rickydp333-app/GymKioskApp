@@ -28,7 +28,7 @@ class FixedDate extends Date {
 }
 
 const events = [
-  { date: '2026-12-07', title: 'Week 1: Hussain (home) vs John (away)', kind: 'event', startTime: '17:00', endTime: '18:30', location: 'Court', notes: '' },
+  { date: '2026-12-07', title: 'Week 1: Hussain (home) vs John (away)', kind: 'event', startTime: '17:00', endTime: '18:30', location: 'Court', notes: '', result: { games: [[15, 10], [15, 10]], forfeit: false } },
   { date: '2026-12-07', title: 'League match', kind: 'match', player1Name: 'Rick', player2Name: 'Nate', startTime: '19:00', endTime: '20:30', location: 'Court', notes: '' },
   { date: '2026-12-08', title: 'Practice <group>', kind: 'practice', startTime: '17:00', endTime: '18:30', location: '', notes: '' }
 ];
@@ -65,6 +65,7 @@ async function checkCalendar(file, kiosk) {
   assert.equal(selected, '2026-12-07', 'selecting the day still opens its matches');
   const details = get(kiosk ? 'racquetballScheduleEmpty' : 'dayEvents').textContent;
   assert(details.includes('Hussain') && details.includes('Rick'), 'selected day retains event details');
+  assert(details.includes('Confirmed scores (home–away): 15–10, 15–10'), 'confirmed scores are visible in selected day details');
 }
 
 (async () => {

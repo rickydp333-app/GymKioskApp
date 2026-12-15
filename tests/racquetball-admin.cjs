@@ -201,6 +201,22 @@ async function run() {
   const publicPage = await fetch(`${base}/racquetball`);
   assert.equal(publicPage.status, 200);
   assert((await publicPage.text()).includes('Racquetball Schedule'));
+  response = await mutate('POST', admin, { ...event, title: 'Week 1: Home Player (home) vs Away Player (away)', date: '2026-12-07' });
+  assert.equal(response.status, 201);
+  const namedId = (await response.json()).event.id;
+  const resultUrl = `${base}/api/admin/racquetball/matches/${namedId}/result`;
+  const postResult = token => fetch(resultUrl, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify({ games: [[15, 10], [15, 10]] })
+  });
+  assert.equal((await postResult(null)).status, 401);
+  assert.equal((await postResult(ordinary)).status, 403);
+  assert.equal((await postResult(admin)).status, 200);
+  const publicSchedule = await (await fetch(`${base}/api/racquetball/schedule?month=2026-12`)).json();
+  assert.deepEqual(publicSchedule.events[0].result.games, [[15, 10], [15, 10]]);
+  const standings = await (await fetch(`${base}/api/racquetball/standings`)).json();
+  assert.equal(standings.standings.find(row => row.name === 'Home Player').points, 5);
+  assert.equal(standings.standings.find(row => row.name === 'Away Player').points, 1);
 
   await stopServer();
   await startServer();

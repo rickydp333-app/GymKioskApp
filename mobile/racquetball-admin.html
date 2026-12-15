@@ -82,8 +82,10 @@
       <button id="refreshEvents" type="button">Refresh Schedule</button>
       <div id="scheduleEntries"></div>
       <h2>Results and Disputes · 2026–27</h2>
-      <p>Admin corrections take effect immediately and invalidate earlier confirmation links. Score order is home player, then away player.</p>
+      <p>Admin results take effect immediately and invalidate earlier confirmation links. Score order is home player, then away player. Calendar-only games count in standings using their scheduled names; player account assignments are still needed for player score entry and rescheduling.</p>
+      <label>Find a game by player, date, or title <input id="resultSearch" type="search" placeholder="Player name or YYYY-MM-DD"></label>
       <button id="refreshResults" type="button">Refresh Match Results</button>
+      <p id="resultStatus" role="status" aria-live="polite"></p>
       <div id="adminMatchResults"></div>
     </section>
   </main>

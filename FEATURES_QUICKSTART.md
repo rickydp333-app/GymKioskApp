@@ -296,6 +296,13 @@ names or event titles; narrow screens can scroll the calendar horizontally.
 Visitors can browse months, select a date for event details, use Today, and refresh for schedule updates.
 The calendar starts empty; no placeholder matches are published.
 
+Administrators can confirm or correct results for assigned matches and published
+`Week N: Home (home) vs Away (away)` calendar entries under Results and Disputes.
+Calendar-only results immediately count in standings using the scheduled names.
+Names matching exactly one registered player share that player's standings; if
+multiple registrations have the same name, the calendar row remains unlinked.
+Player score submissions and rescheduling still require assigned accounts.
+
 Sign into the existing Racquetball administrator page to add, edit, or delete
 matches, practices, and other events. Each entry has a title, date, start/end
 time, optional location/court, and public notes. All times are Eastern Time

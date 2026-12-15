@@ -26,7 +26,9 @@
       for (const text of [
         `${event.kind[0].toUpperCase()}${event.kind.slice(1)} | ${timeLabel(event.startTime)} - ${timeLabel(event.endTime)} Eastern Time`,
         event.kind === 'match' && event.player1Name && event.player2Name ? `${event.player1Name} (home) vs ${event.player2Name} (away)` : '',
-        event.location ? `Location: ${event.location}` : '', event.notes
+        event.location ? `Location: ${event.location}` : '',
+        event.result ? (event.result.forfeit ? `Confirmed forfeit: ${event.result.winner === 1 ? 'home' : 'away'} player wins.` : `Confirmed scores (home–away): ${event.result.games.map(game => game.join('–')).join(', ')}`) : '',
+        event.notes
       ].filter(Boolean)) {
         const paragraph = document.createElement('p');
         paragraph.textContent = text;

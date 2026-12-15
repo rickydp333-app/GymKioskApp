@@ -21,6 +21,8 @@
     element('scheduleEntries').replaceChildren();
     element('scheduleStatus').textContent = '';
     element('adminMatchResults').replaceChildren();
+    element('resultSearch').value = '';
+    element('resultStatus').textContent = '';
     resetScheduleForm();
   }
 
@@ -231,6 +233,12 @@
   element('eventKind').addEventListener('change', setPlayerRequirements);
   setPlayerRequirements();
   element('refreshResults').addEventListener('click', loadResults);
+  element('resultSearch').addEventListener('input', filterResults);
+
+  function filterResults() {
+    const query = element('resultSearch').value.trim().toLowerCase();
+    for (const article of element('adminMatchResults').children) article.hidden = !article.dataset.search.includes(query);
+  }
 
   async function loadResults() {
     const current = generation;
@@ -239,11 +247,17 @@
       if (current !== generation) return;
       const articles = result.matches.map(entry => {
         const article = document.createElement('article'); article.className = 'schedule-entry';
+        article.dataset.search = `${entry.title} ${entry.date} ${entry.player1Name || ''} ${entry.player2Name || ''}`.toLowerCase();
         const heading = document.createElement('h3'); heading.textContent = entry.title;
         const summary = document.createElement('p');
         summary.textContent = `${entry.date}: ${entry.player1Name || 'Unassigned'} (home) vs ${entry.player2Name || 'Unassigned'} (away) · ${entry.status}\n${entry.result ? JSON.stringify(entry.result.games) : ''}\n${entry.requests.map(request => `${request.type}: ${request.status} ${JSON.stringify(request.payload)}`).join('\n')}`;
         article.append(heading, summary);
-        if (!entry.player1 || !entry.player2) return article;
+        if (!entry.player1Name || !entry.player2Name) return article;
+        if (entry.kind === 'event') {
+          const note = document.createElement('p');
+          note.textContent = 'Calendar-only game: admin-confirmed scores count in standings using the scheduled names. Player score entry and rescheduling still require account assignments.';
+          article.appendChild(note);
+        }
         const form = document.createElement('form'), inputs = [];
         for (let index = 0; index < 6; index++) {
           const label = document.createElement('label');
@@ -268,21 +282,22 @@
             await scheduleRequest(`/api/admin/racquetball/matches/${entry.id}/result`, {
               method: 'POST', body: JSON.stringify(forfeit.value ? { forfeit: true, winner: Number(forfeit.value) } : { games })
             });
-            if (current === generation) { await loadResults(); element('scheduleStatus').textContent = 'Result confirmed. Standings updated.'; }
-          } catch (error) { element('scheduleStatus').textContent = error.message; } finally { save.disabled = false; }
+            if (current === generation) { await loadResults(); element('resultStatus').textContent = 'Result confirmed. Standings updated.'; }
+          } catch (error) { element('resultStatus').textContent = error.message; } finally { save.disabled = false; }
         });
         const clear = document.createElement('button'); clear.type = 'button'; clear.textContent = 'Clear Result / Reopen Match';
         clear.addEventListener('click', async () => {
           if (!confirm('Remove this result from standings and reopen the match?')) return;
           try {
             await scheduleRequest(`/api/admin/racquetball/matches/${entry.id}/result`, { method: 'POST', body: JSON.stringify({ clear: true }) });
-            if (current === generation) await loadResults();
-          } catch (error) { element('scheduleStatus').textContent = error.message; }
+            if (current === generation) { await loadResults(); element('resultStatus').textContent = 'Result cleared. Match reopened and standings updated.'; }
+          } catch (error) { element('resultStatus').textContent = error.message; }
         });
         article.append(form, clear);
         return article;
       });
       element('adminMatchResults').replaceChildren(...articles);
-    } catch (error) { if (current === generation) element('scheduleStatus').textContent = error.message; }
+      filterResults();
+    } catch (error) { if (current === generation) element('resultStatus').textContent = error.message; }
   }
 })();

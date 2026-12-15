@@ -73,7 +73,7 @@
     const dateKey = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`;
     const selected = leagueEvents.filter(entry => entry.date === dateKey);
     element('racquetballScheduleEmpty').textContent = selected.length
-      ? selected.map(entry => `${entry.title}: ${entry.startTime}–${entry.endTime} Eastern · ${entry.location}${entry.kind === 'match' && entry.player1Name && entry.player2Name ? ` · ${entry.player1Name} (home) vs ${entry.player2Name} (away)` : ''}`).join(' | ')
+      ? selected.map(entry => `${entry.title}: ${entry.startTime}–${entry.endTime} Eastern · ${entry.location}${entry.kind === 'match' && entry.player1Name && entry.player2Name ? ` · ${entry.player1Name} (home) vs ${entry.player2Name} (away)` : ''}${entry.result ? (entry.result.forfeit ? ` · Confirmed forfeit: ${entry.result.winner === 1 ? 'home' : 'away'} player wins` : ` · Confirmed scores (home–away): ${entry.result.games.map(game => game.join('–')).join(', ')}`) : ''}`).join(' | ')
       : 'No league events loaded for this date.';
   }
 
