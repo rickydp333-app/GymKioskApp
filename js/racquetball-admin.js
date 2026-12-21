@@ -4,7 +4,9 @@
   let players = [];
   let generation = 0;
   let editingId = null;
+  let editingEvent = null;
   let scheduleGeneration = 0;
+  let resultsGeneration = 0;
 
   function clearSession() {
     generation++;
@@ -17,6 +19,7 @@
     element('loginPanel').hidden = false;
     element('password').value = '';
     scheduleGeneration++;
+    resultsGeneration++;
     element('schedulePanel').hidden = true;
     element('scheduleEntries').replaceChildren();
     element('scheduleStatus').textContent = '';
@@ -110,9 +113,13 @@
 
   function resetScheduleForm() {
     editingId = null;
+    editingEvent = null;
     element('scheduleForm').reset();
     element('saveEvent').textContent = 'Add Schedule Entry';
     element('cancelEdit').hidden = true;
+    element('editEventScore').hidden = true;
+    element('scheduledPlayers').hidden = true;
+    element('scheduledPlayers').textContent = '';
     setPlayerRequirements();
   }
 
@@ -154,6 +161,7 @@
         edit.setAttribute('aria-label', `Edit ${event.title}`);
         edit.addEventListener('click', () => {
           editingId = event.id;
+          editingEvent = event;
           for (const [id, value] of [['eventTitle', event.title], ['eventKind', event.kind], ['eventDate', event.date],
             ['eventStart', event.startTime], ['eventEnd', event.endTime], ['eventLocation', event.location], ['eventNotes', event.notes],
             ['eventPlayer1', event.player1], ['eventPlayer2', event.player2]]) {
@@ -161,6 +169,10 @@
           }
           element('saveEvent').textContent = 'Save Changes';
           element('cancelEdit').hidden = false;
+          const names = scheduledPlayerNames(event);
+          element('scheduledPlayers').textContent = names ? `Scheduled players: ${names[0]} (home) vs ${names[1]} (away)` : '';
+          element('scheduledPlayers').hidden = !names;
+          element('editEventScore').hidden = !names;
           setPlayerRequirements();
           element('eventTitle').focus();
         });
@@ -183,7 +195,16 @@
             else if (!sessionId) element('status').textContent = error.message;
           } finally { remove.disabled = false; }
         });
-        controls.append(edit, remove);
+        controls.appendChild(edit);
+        if (scheduledPlayerNames(event)) {
+          const score = document.createElement('button');
+          score.type = 'button';
+          score.textContent = 'Enter / Edit Scores';
+          score.setAttribute('aria-label', `Enter or edit scores for ${event.title}, ${event.date}`);
+          score.addEventListener('click', () => void openScores(event));
+          controls.appendChild(score);
+        }
+        controls.appendChild(remove);
         article.append(heading, details, controls);
         return article;
       });
@@ -227,6 +248,35 @@
   element('scheduleMonth').addEventListener('change', loadSchedule);
   element('refreshEvents').addEventListener('click', loadSchedule);
   element('cancelEdit').addEventListener('click', resetScheduleForm);
+  element('editEventScore').addEventListener('click', () => {
+    if (editingEvent) void openScores(editingEvent);
+  });
+  function scheduledPlayerNames(entry) {
+    if (entry.kind === 'match' && entry.player1Name && entry.player2Name) return [entry.player1Name, entry.player2Name];
+    if (entry.kind !== 'event') return null;
+    const names = /^Week \d+: (.+?) \(home\) vs (.+?) \(away\)$/.exec(entry.title);
+    if (!names || !names[1].trim() || !names[2].trim() || names[1].trim().toLowerCase() === names[2].trim().toLowerCase()) return null;
+    return [names[1].trim(), names[2].trim()];
+  }
+  async function openScores(entry) {
+    const current = generation;
+    element('scheduleStatus').textContent = 'Loading score entry...';
+    if (!await loadResults() || current !== generation) {
+      if (current === generation) element('scheduleStatus').textContent = 'Unable to open score entry. Check Results and Disputes for details.';
+      return;
+    }
+    const article = [...element('adminMatchResults').children].find(item => item.dataset.matchId === entry.id);
+    const input = article?.querySelector('input[type="number"]');
+    if (!input) {
+      element('scheduleStatus').textContent = 'Score entry is unavailable for this game. Check its player assignments or refresh the schedule.';
+      return;
+    }
+    element('resultSearch').value = entry.date;
+    filterResults();
+    element('scheduleStatus').textContent = '';
+    article.scrollIntoView({ block: 'start' });
+    input.focus({ preventScroll: true });
+  }
   function setPlayerRequirements() {
     for (const id of ['eventPlayer1', 'eventPlayer2']) element(id).required = element('eventKind').value === 'match';
   }
@@ -242,11 +292,13 @@
 
   async function loadResults() {
     const current = generation;
+    const request = ++resultsGeneration;
     try {
       const result = await scheduleRequest('/api/admin/racquetball/matches');
-      if (current !== generation) return;
+      if (current !== generation || request !== resultsGeneration) return false;
       const articles = result.matches.map(entry => {
         const article = document.createElement('article'); article.className = 'schedule-entry';
+        article.dataset.matchId = entry.id;
         article.dataset.search = `${entry.title} ${entry.date} ${entry.player1Name || ''} ${entry.player2Name || ''}`.toLowerCase();
         const heading = document.createElement('h3'); heading.textContent = entry.title;
         const summary = document.createElement('p');
@@ -298,6 +350,11 @@
       });
       element('adminMatchResults').replaceChildren(...articles);
       filterResults();
-    } catch (error) { if (current === generation) element('resultStatus').textContent = error.message; }
+      element('resultStatus').textContent = '';
+      return true;
+    } catch (error) {
+      if (current === generation && request === resultsGeneration) element('resultStatus').textContent = error.message;
+      return false;
+    }
   }
 })();

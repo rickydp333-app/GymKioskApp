@@ -23,7 +23,7 @@
     "test:kiosk-ops": "node tests/kiosk-ops.cjs",
     "test:security": "node tests/security-regression.cjs",
     "test:release-safety": "node tests/release-safety.cjs",
-    "test:racquetball-admin": "node tests/racquetball-admin.cjs",
+    "test:racquetball-admin": "node tests/racquetball-admin.cjs && node tests/racquetball-admin-score-navigation.cjs",
     "test:racquetball-league": "node tests/racquetball-league.cjs && node tests/racquetball-kiosk.cjs && node tests/racquetball-keyboard.cjs && node tests/racquetball-calendar.cjs",
     "test:all": "npm run test:smoke && npm run test:ops && npm run test:kiosk-ops && npm run test:security && npm run test:release-safety && npm run test:racquetball-admin && npm run test:racquetball-league"
   },

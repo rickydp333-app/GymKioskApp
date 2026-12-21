@@ -67,6 +67,9 @@
       <p>All entries are public. Use Eastern Time (Ontario). Do not include private contact information in titles or notes. The home player submits scores; the away player confirms or disputes them.</p>
       <form id="scheduleForm">
         <label>Title <input id="eventTitle" maxlength="120" required></label>
+        <p id="scheduledPlayers" hidden></p>
+        <button id="editEventScore" type="button" hidden>Enter / Edit Scores for This Game</button>
+        <p>Player dropdowns link registered accounts. To enter a score without linking accounts, use Enter / Edit Scores.</p>
         <label>Type <select id="eventKind"><option value="match">Match</option><option value="practice">Practice</option><option value="event">Event</option></select></label>
         <label>Home player <select id="eventPlayer1"><option value="">Choose home player</option></select></label>
         <label>Away player <select id="eventPlayer2"><option value="">Choose away player</option></select></label>
