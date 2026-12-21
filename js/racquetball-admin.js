@@ -39,6 +39,39 @@
         cell.textContent = value;
         row.appendChild(cell);
       }
+      const actions = document.createElement('td');
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = 'Remove';
+      remove.setAttribute('aria-label', `Remove ${player.fullName} (${player.email})`);
+      remove.addEventListener('click', async () => {
+        if (!confirm(`Permanently remove ${player.fullName} (${player.email}) from the website? Their kiosk registration and calendar-only games will remain. This kiosk registration cannot sign in online or be uploaded again.`)) return;
+        const currentGeneration = generation;
+        remove.disabled = true;
+        try {
+          const response = await fetch('/api/admin/racquetball/players', {
+            method: 'DELETE', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionId}` },
+            body: JSON.stringify({ email: player.email }), signal: AbortSignal.timeout(15000)
+          });
+          const result = await response.json();
+          if (currentGeneration !== generation) return;
+          if (!response.ok) {
+            if (response.status === 401 || response.status === 403) clearSession();
+            throw new Error(result.error || `Unable to remove player (HTTP ${response.status}).`);
+          }
+          if (!result.success) throw new Error(result.error || 'Unable to remove player.');
+          const refreshed = await loadPlayers();
+          if (currentGeneration === generation) {
+            element('status').textContent = refreshed
+              ? `${player.fullName} was removed from the website.`
+              : `Player removed, but the list could not be refreshed: ${element('status').textContent}`;
+          }
+        } catch (error) {
+          if (currentGeneration === generation || !sessionId) element('status').textContent = error.message;
+        } finally { remove.disabled = false; }
+      });
+      actions.appendChild(remove);
+      row.appendChild(actions);
       return row;
     });
     element('players').replaceChildren(...rows);
@@ -77,8 +110,10 @@
       }
       renderPlayers();
       element('status').textContent = players.length ? 'Players updated.' : 'No players uploaded yet.';
+      return true;
     } catch (error) {
       if (currentGeneration === generation || !sessionId) element('status').textContent = error.message;
+      return false;
     } finally {
       element('refresh').disabled = false;
     }

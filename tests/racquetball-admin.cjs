@@ -244,11 +244,80 @@ async function run() {
   assert.equal((await mutate('DELETE', newAdmin, null, scheduleId)).status, 400);
   assert.equal((await mutate('PUT', newAdmin, event, scheduleId)).status, 400);
   assert.equal((await (await fetch(`${base}/api/racquetball/schedule?month=2028-03`)).json()).events.length, 0);
+
+  const removePlayer = (token, email = member.email) => fetch(`${base}/api/admin/racquetball/players`, {
+    method: 'DELETE', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify({ email })
+  });
+  assert.equal((await removePlayer()).status, 401);
+  assert.equal((await removePlayer(ordinary)).status, 401, 'website sessions from before restart must expire');
+  const newOrdinary = await account('ordinary@example.com', 'login');
+  assert.equal((await removePlayer(newOrdinary)).status, 403);
+  assert.equal((await removePlayer(newAdmin, 'missing@example.com')).status, 400);
+  assert.equal((await removePlayer(newAdmin, 'not an email')).status, 400);
+  const other = { ...sent[0], id: 'another-registration', email: 'other@example.com', fullName: 'Other Player' };
+  const upload = players => fetch(`${base}/api/racquetball/players/sync`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-gymkiosk-key': deviceKey },
+    body: JSON.stringify({ players })
+  });
+  assert.equal((await upload([other])).status, 200);
+  const linked = { ...event, title: 'Linked match', kind: 'match', date: '2029-01-01', player1: member.email, player2: other.email };
+  response = await mutate('POST', newAdmin, linked);
+  assert.equal(response.status, 201);
+  const linkedId = (await response.json()).event.id;
+  response = await removePlayer(newAdmin);
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /linked to a scheduled game/);
+  assert.equal((await (await list(newAdmin)).json()).players.length, 2);
+  const login = await fetch(`${base}/api/racquetball/login`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: member.email, pin: '0042' })
+  });
+  const playerToken = (await login.json()).token;
+  assert(playerToken);
+  assert.equal((await mutate('DELETE', newAdmin, null, linkedId)).status, 200);
+  assert.equal((await removePlayer(newAdmin)).status, 200);
+  assert.equal((await fetch(`${base}/api/racquetball/my-matches`, { headers: { Authorization: `Bearer ${playerToken}` } })).status, 401);
+  assert.equal((await (await list(newAdmin)).json()).players.length, 1);
+  assert.deepEqual((await (await upload(sent)).json()).ignoredIds, [member.id]);
+  const warnings = [];
+  let acknowledged = false;
+  const ignoredSync = createRacquetballSync({
+    store: {
+      pendingPlayers: () => sent,
+      completePlayerSync: () => { acknowledged = true; },
+      failPlayerSync: () => { throw new Error('Ignored registrations must not block the sync queue.'); }
+    },
+    getDeviceKey: () => deviceKey, endpoint: `${base}/api/racquetball/players/sync`,
+    logger: { warn: message => warnings.push(message), error: message => { throw new Error(message); } }
+  });
+  assert.equal(await ignoredSync.flush(), 'up-to-date');
+  assert(acknowledged);
+  assert.match(warnings[0], /removed from the website/);
+  assert.equal((await (await list(newAdmin)).json()).players.length, 1);
+  assert.deepEqual((await (await fetch(`${base}/api/racquetball/schedule?month=2026-12`)).json()).events[0].result.games, thirdGameScores);
+  assert.equal(local.logIn({ email: member.email, pin: '0042' }).success, true, 'website deletion must not alter kiosk registration');
+
+  await stopServer();
+  await startServer();
+  const restartedAdmin = await account('admin@example.com', 'login');
+  assert.deepEqual((await (await upload(sent)).json()).ignoredIds, [member.id], 'removed registrations stay blocked after restart');
+  assert.equal((await (await list(restartedAdmin)).json()).players.length, 1);
+  const replacement = { ...sent[0], id: 'new-registration-id' };
+  assert.deepEqual((await (await upload([replacement])).json()).ignoredIds, [], 'a new kiosk registration is distinct from the removed one');
+  assert.equal((await (await list(restartedAdmin)).json()).players.length, 2);
+
+  const { DatabaseSync } = require('node:sqlite');
+  const websiteDb = new DatabaseSync(path.join(temp, 'website', 'racquetball.db'));
+  websiteDb.prepare('UPDATE website_players SET source_id=NULL WHERE email=?').run(other.email);
+  websiteDb.close();
+  assert.equal((await removePlayer(restartedAdmin, other.email)).status, 200);
+  assert.deepEqual((await (await upload([{ ...other, id: 'unknown-legacy-id' }])).json()).ignoredIds, ['unknown-legacy-id']);
+  assert.equal((await (await list(restartedAdmin)).json()).players.length, 1, 'legacy registrations cannot be restored by upload');
   local.close();
   local = createRacquetballStore({ dataDir: path.join(temp, 'kiosk') });
   assert.equal(local.pendingPlayers().length, 0, 'acknowledged players must not be requeued on restart');
 
-  const { DatabaseSync } = require('node:sqlite');
   local.close();
   local = null;
   const database = new DatabaseSync(path.join(temp, 'kiosk', 'racquetball.db'));

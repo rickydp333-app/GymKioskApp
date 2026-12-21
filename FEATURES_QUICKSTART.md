@@ -278,6 +278,14 @@ visitors or ordinary gym accounts. Plaintext PINs are never uploaded. Salted
 scrypt verification hashes are synchronized over HTTPS using the private kiosk
 device key so players can sign in online with the same email/PIN.
 
+Use Remove beside a player and confirm to delete their website registration and
+online session. A player linked to a scheduled game must first be reassigned or
+the game removed. Calendar-only games and scores are unchanged. The separate
+kiosk registration remains, but subsequent uploads of that registration are
+ignored. For older registrations without a kiosk ID, uploads using the same email
+are blocked as well. A new kiosk registration with a different ID can otherwise
+be uploaded normally.
+
 Kiosk registrations and their upload queue are saved together in SQLite.
 Uploads use the same private Render device key configured in kiosk Admin
 Settings for phone QR exports. Existing registrations are queued on startup.

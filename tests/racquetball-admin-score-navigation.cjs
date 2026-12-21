@@ -44,11 +44,20 @@ const matches = schedule.slice(0, 2).map((entry, index) => ({
   ...entry, player1Name: index ? 'Rick' : 'Mauro', player2Name: index ? 'Keith' : 'Dave', requests: [], status: 'scheduled', result: null
 }));
 let failResults = false;
+let confirmRemoval = true;
+let deleteError = '';
+let players = [];
 const writes = [];
 const fetch = async (url, options = {}) => {
   if (options.method && options.method !== 'GET' && url !== '/api/auth/login') writes.push(url);
   if (url === '/api/auth/login') return { ok: true, json: async () => ({ success: true, sessionId: 'test' }) };
-  if (url === '/api/admin/racquetball/players') return { ok: true, json: async () => ({ success: true, players: [] }) };
+  if (url === '/api/admin/racquetball/players' && options.method === 'DELETE') {
+    if (deleteError) return { ok: false, status: 400, json: async () => ({ error: deleteError }) };
+    const { email } = JSON.parse(options.body);
+    players = players.filter(player => player.email !== email);
+    return { ok: true, json: async () => ({ success: true }) };
+  }
+  if (url === '/api/admin/racquetball/players') return { ok: true, json: async () => ({ success: true, players }) };
   if (url.startsWith('/api/admin/racquetball/schedule?')) return { ok: true, json: async () => ({ success: true, events: schedule }) };
   if (url === '/api/admin/racquetball/matches') return failResults
     ? { ok: false, status: 500, json: async () => ({ error: 'Test server error' }) }
@@ -63,7 +72,7 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
 (async () => {
   get('schedulePanel').hidden = true;
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'racquetball-admin.js'), 'utf8'),
-    { document, fetch, Option, AbortSignal, Date, Intl, confirm: () => true });
+    { document, fetch, Option, AbortSignal, Date, Intl, confirm: () => confirmRemoval });
   await get('loginForm').handlers.submit({ preventDefault() {} });
   await settle();
   const entries = get('scheduleEntries').children;
@@ -93,5 +102,22 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
   await settle();
   assert.match(get('scheduleStatus').textContent, /Unable to open score entry/);
   assert.equal(get('resultStatus').textContent, 'Test server error');
-  console.log('PASS: score shortcuts show correct players, preserve edits and surface errors');
+
+  players = [{ fullName: 'Player <One>', email: 'one@example.com', phone: '5195550123', createdAt: '2026-10-10T12:00:00Z' }];
+  await get('refresh').handlers.click();
+  const remove = get('players').children[0].children[4].children[0];
+  assert.equal(remove['aria-label'], 'Remove Player <One> (one@example.com)');
+  confirmRemoval = false;
+  await remove.handlers.click();
+  assert.deepEqual(writes, [], 'cancelling removal must not submit a request');
+  confirmRemoval = true;
+  deleteError = 'This player is linked to a scheduled game.';
+  await remove.handlers.click();
+  assert.equal(get('status').textContent, deleteError);
+  assert.equal(get('players').children.length, 1);
+  deleteError = '';
+  await remove.handlers.click();
+  assert.equal(get('players').children.length, 0);
+  assert.match(get('status').textContent, /removed from the website/);
+  console.log('PASS: score shortcuts and confirmed player removal, including cancellation and errors');
 })().catch(error => { console.error(error); process.exitCode = 1; });

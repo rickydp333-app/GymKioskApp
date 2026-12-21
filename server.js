@@ -735,11 +735,16 @@ app.post('/api/racquetball/players/sync', (req, res) => {
     return res.status(401).json({ error: 'Kiosk device authorization required' });
   }
   const result = racquetballStore.receivePlayers(req.body.players);
+  if (result.ignoredIds?.length) console.warn(`Racquetball sync ignored ${result.ignoredIds.length} administrator-removed registration(s).`);
   res.status(result.success ? 200 : 400).json(result);
 });
 
 app.get('/api/admin/racquetball/players', requireRacquetballAdmin, (req, res) => {
   res.json({ success: true, players: racquetballStore.websitePlayers() });
+});
+
+app.delete('/api/admin/racquetball/players', requireRacquetballAdmin, (req, res) => {
+  leagueOperation(res, () => league.deletePlayer(req.body?.email));
 });
 
 function isPlainObject(value) {

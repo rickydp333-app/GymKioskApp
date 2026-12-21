@@ -53,11 +53,12 @@
         <button id="logOut" type="button">Log Out</button>
       </div>
       <p>Offline kiosk signups appear after the kiosk reconnects and uploads them. PINs are never shown or uploaded.</p>
+      <p>Remove deletes a website registration and blocks that kiosk registration from uploading again. The kiosk registration and calendar-only games remain. Players linked to games must first be reassigned or their games removed.</p>
       <label>Search players <input id="search" type="search" autocomplete="off" placeholder="Name, email, or phone"></label>
       <div class="table-wrap">
         <table>
           <caption>Registered Racquetball players</caption>
-          <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Phone</th><th scope="col">Signed Up</th></tr></thead>
+          <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Phone</th><th scope="col">Signed Up</th><th scope="col">Actions</th></tr></thead>
           <tbody id="players"></tbody>
         </table>
       </div>
