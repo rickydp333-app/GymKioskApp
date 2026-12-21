@@ -747,6 +747,14 @@ app.delete('/api/admin/racquetball/players', requireRacquetballAdmin, (req, res)
   leagueOperation(res, () => league.deletePlayer(req.body?.email));
 });
 
+app.post('/api/admin/racquetball/withdrawal/preview', requireRacquetballAdmin, (req, res) => {
+  leagueOperation(res, () => league.withdrawalPreview(req.body?.name));
+});
+
+app.post('/api/admin/racquetball/withdrawal', requireRacquetballAdmin, (req, res) => {
+  leagueOperation(res, () => league.withdrawPlayer(req.body?.name, req.body?.fingerprint));
+});
+
 function isPlainObject(value) {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }

@@ -184,6 +184,41 @@ async function run() {
   assert.equal(league.propose(second, one, { options: [{ date: '2026-12-02', startTime: '18:00', endTime: '19:00' }] }).success, true);
   const publicData = JSON.stringify({ events: league.schedule('2026-12'), ...league.standings() });
   assert(!publicData.includes('@example.com') && !publicData.includes('pinHash'), 'public responses must not reveal contacts or credentials');
+
+  const withdrawnEmail = 'withdrawn@example.com';
+  store.signUp({ email: withdrawnEmail, fullName: 'Withdrawn Player', phone: '5195550123', pin: '0042' });
+  const withdrawalUpload = store.pendingPlayers().find(member => member.email === withdrawnEmail);
+  assert.equal(store.receivePlayers([withdrawalUpload]).success, true);
+  const withdrawalSession = league.logIn({ email: withdrawnEmail, pin: '0042' }).token;
+  const linkedGame = league.saveSchedule(event({ title: 'Linked withdrawal match', date: '2027-01-03', location: 'Court X', player1: withdrawnEmail, player2: two })).event.id;
+  league.submitScore(linkedGame, withdrawnEmail, { games: [[15, 10], [15, 10]] });
+  const namedGame = league.saveSchedule(event({ title: 'Week 1: Withdrawn Player (home) vs Player Two (away)', kind: 'event', date: '2027-01-04', location: 'Court X', player1: '', player2: '' })).event.id;
+  league.correctResult(namedGame, { games: [[15, 10], [15, 10]] });
+  const otherGame = league.saveSchedule(event({ title: 'Week 1: Withdrawn Player Jr (home) vs Player Two (away)', kind: 'event', date: '2027-01-05', location: 'Court X', player1: '', player2: '' })).event.id;
+  const { DatabaseSync } = require('node:sqlite');
+  const database = new DatabaseSync(path.join(temp, 'racquetball.db'));
+  database.prepare('UPDATE league_schedule SET season=? WHERE id=?').run('2025-26', linkedGame);
+  assert.throws(() => league.withdrawalPreview('Withdrawn Player'), /another season/);
+  database.prepare('UPDATE league_schedule SET season=? WHERE id=?').run('2026-27', linkedGame);
+  database.close();
+  let preview = league.withdrawalPreview('withdrawn player');
+  assert.equal(preview.matches.length, 2);
+  assert.equal(preview.removesRegistration, true);
+  assert(preview.matches.find(game => game.id === namedGame).hasResult);
+  league.correctResult(namedGame, { games: [[15, 9], [15, 9]] });
+  assert.throws(() => league.withdrawPlayer(preview.name, preview.fingerprint), /changed/);
+  assert(league.schedule('2027-01').some(game => game.id === linkedGame), 'stale preview must not delete games');
+  preview = league.withdrawalPreview('Withdrawn Player');
+  assert.equal(league.withdrawPlayer(preview.name, preview.fingerprint).removedGames, 2);
+  assert.equal(league.session(withdrawalSession), null);
+  assert.deepEqual(store.receivePlayers([withdrawalUpload]).ignoredIds, [withdrawalUpload.id]);
+  assert.deepEqual(league.schedule('2027-01').map(game => game.id), [otherGame], 'similarly named players must be unaffected');
+  assert(!league.standings().standings.some(row => row.name === 'Withdrawn Player'));
+  assert(!league.pendingMail().some(message => message.recipient === withdrawnEmail), 'queued notices for deleted matches must not be sent');
+  assert.throws(() => league.withdrawalPreview('Ambiguous Person'), /Multiple registrations/);
+  const unregistered = league.withdrawalPreview('Withdrawn Player Jr');
+  assert.equal(unregistered.removesRegistration, false);
+  assert.equal(league.withdrawPlayer(unregistered.name, unregistered.fingerprint).removedGames, 1);
   console.log('PASS: exact points thresholds, win-by-two, assigned-player authorization, one-time opponent confirmation, disputes, corrections, reschedule choices/conflicts/expiry, email retries, sessions and persistence');
 }
 run().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => {

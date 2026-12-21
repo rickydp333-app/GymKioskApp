@@ -286,6 +286,14 @@ ignored. For older registrations without a kiosk ID, uploads using the same emai
 are blocked as well. A new kiosk registration with a different ID can otherwise
 be uploaded normally.
 
+For a league withdrawal, use Preview Withdrawal under Manage Racquetball
+Schedule and enter the exact scheduled name. Review the listed 2026–27 games,
+then confirm to permanently remove all those games and scores, including the
+opponents' results, and any matching website registration. Standings are
+recalculated. The kiosk registration remains; its uploads are blocked when its
+website registration is deleted. Duplicate registered names must be resolved
+first; linked games in other seasons prevent withdrawal.
+
 Kiosk registrations and their upload queue are saved together in SQLite.
 Uploads use the same private Render device key configured in kiosk Admin
 Settings for phone QR exports. Existing registrations are queued on startup.

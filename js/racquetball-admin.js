@@ -7,6 +7,8 @@
   let editingEvent = null;
   let scheduleGeneration = 0;
   let resultsGeneration = 0;
+  let withdrawal = null;
+  let withdrawalGeneration = 0;
 
   function clearSession() {
     generation++;
@@ -26,6 +28,7 @@
     element('adminMatchResults').replaceChildren();
     element('resultSearch').value = '';
     element('resultStatus').textContent = '';
+    clearWithdrawal();
     resetScheduleForm();
   }
 
@@ -170,6 +173,66 @@
     }
     return result;
   }
+
+  function clearWithdrawal() {
+    withdrawalGeneration++;
+    withdrawal = null;
+    element('withdrawGames').replaceChildren();
+    element('withdrawConfirm').hidden = true;
+    element('withdrawStatus').textContent = '';
+  }
+  element('withdrawName').addEventListener('input', clearWithdrawal);
+  element('withdrawPreview').addEventListener('click', async () => {
+    clearWithdrawal();
+    const current = withdrawalGeneration, login = generation;
+    const name = element('withdrawName').value.trim();
+    element('withdrawPreview').disabled = true;
+    element('withdrawStatus').textContent = 'Checking games...';
+    try {
+      const result = await scheduleRequest('/api/admin/racquetball/withdrawal/preview', {
+        method: 'POST', body: JSON.stringify({ name })
+      });
+      if (current !== withdrawalGeneration || login !== generation) return;
+      if (!result.success || !Array.isArray(result.matches) || typeof result.fingerprint !== 'string') throw new Error('The server returned an invalid withdrawal preview.');
+      withdrawal = result;
+      const items = result.matches.map(game => {
+        const item = document.createElement('li');
+        item.textContent = `${game.date}: ${game.title}${game.hasResult ? ' (score will be deleted)' : ''}`;
+        return item;
+      });
+      element('withdrawGames').replaceChildren(...items);
+      element('withdrawStatus').textContent = `${result.matches.length} game(s) will be deleted.${result.removesRegistration ? ' Their website registration will also be deleted.' : ' No matching website registration was found.'}`;
+      element('withdrawConfirm').hidden = false;
+    } catch (error) {
+      if (current === withdrawalGeneration && login === generation) element('withdrawStatus').textContent = error.message;
+      else if (!sessionId) element('status').textContent = error.message;
+    } finally { element('withdrawPreview').disabled = false; }
+  });
+  element('withdrawConfirm').addEventListener('click', async () => {
+    if (!withdrawal || !confirm(`Permanently withdraw ${withdrawal.name} and delete ${withdrawal.matches.length} game(s), including scores and opponents' results? Unsaved score edits will be discarded.`)) return;
+    const selected = withdrawal, current = withdrawalGeneration, login = generation;
+    element('withdrawConfirm').disabled = true;
+    element('withdrawPreview').disabled = true;
+    element('withdrawName').disabled = true;
+    try {
+      const result = await scheduleRequest('/api/admin/racquetball/withdrawal', {
+        method: 'POST', body: JSON.stringify({ name: selected.name, fingerprint: selected.fingerprint })
+      });
+      if (current !== withdrawalGeneration || login !== generation) return;
+      if (!result.success) throw new Error(result.error || 'Unable to withdraw the player.');
+      if (selected.matches.some(game => game.id === editingId)) resetScheduleForm();
+      clearWithdrawal();
+      const refreshed = await Promise.all([loadPlayers(), loadSchedule(), loadResults()]);
+      if (login === generation) element('withdrawStatus').textContent = `${selected.name} withdrawn; ${result.removedGames} game(s) deleted.${refreshed.some(value => value !== true) ? ' Refresh the page to update all lists.' : ''}`;
+    } catch (error) {
+      if (current === withdrawalGeneration && login === generation) element('withdrawStatus').textContent = error.message;
+      else if (!sessionId) element('status').textContent = error.message;
+    } finally {
+      element('withdrawConfirm').disabled = false;
+      element('withdrawPreview').disabled = false;
+      element('withdrawName').disabled = false;
+    }
+  });
 
   async function loadSchedule() {
     const current = ++scheduleGeneration;

@@ -253,6 +253,35 @@ async function run() {
   assert.equal((await removePlayer(ordinary)).status, 401, 'website sessions from before restart must expire');
   const newOrdinary = await account('ordinary@example.com', 'login');
   assert.equal((await removePlayer(newOrdinary)).status, 403);
+  const previewWithdrawal = token => fetch(`${base}/api/admin/racquetball/withdrawal/preview`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify({ name: 'Home Player' })
+  });
+  const withdraw = token => fetch(`${base}/api/admin/racquetball/withdrawal`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify({ name: 'Home Player', fingerprint: 'invalid' })
+  });
+  assert.equal((await previewWithdrawal()).status, 401);
+  assert.equal((await previewWithdrawal(newOrdinary)).status, 403);
+  assert.equal((await withdraw()).status, 401);
+  assert.equal((await withdraw(newOrdinary)).status, 403);
+  assert.equal((await previewWithdrawal(newAdmin)).status, 200);
+  assert.equal((await withdraw(newAdmin)).status, 400);
+  response = await mutate('POST', newAdmin, { ...event, title: 'Week 9: API Target (home) vs Other (away)', date: '2029-01-02' });
+  assert.equal(response.status, 201);
+  const previewResponse = await fetch(`${base}/api/admin/racquetball/withdrawal/preview`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${newAdmin}` },
+    body: JSON.stringify({ name: 'API Target' })
+  });
+  const apiPreview = await previewResponse.json();
+  assert.equal(apiPreview.matches.length, 1);
+  response = await fetch(`${base}/api/admin/racquetball/withdrawal`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${newAdmin}` },
+    body: JSON.stringify({ name: apiPreview.name, fingerprint: apiPreview.fingerprint })
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).removedGames, 1);
+  assert.equal((await (await fetch(`${base}/api/racquetball/schedule?month=2029-01`)).json()).events.length, 0);
   assert.equal((await removePlayer(newAdmin, 'missing@example.com')).status, 400);
   assert.equal((await removePlayer(newAdmin, 'not an email')).status, 400);
   const other = { ...sent[0], id: 'another-registration', email: 'other@example.com', fullName: 'Other Player' };

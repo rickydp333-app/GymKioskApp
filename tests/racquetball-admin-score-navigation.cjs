@@ -47,6 +47,7 @@ let failResults = false;
 let confirmRemoval = true;
 let deleteError = '';
 let players = [];
+let withdrawalError = '';
 const writes = [];
 const fetch = async (url, options = {}) => {
   if (options.method && options.method !== 'GET' && url !== '/api/auth/login') writes.push(url);
@@ -58,6 +59,15 @@ const fetch = async (url, options = {}) => {
     return { ok: true, json: async () => ({ success: true }) };
   }
   if (url === '/api/admin/racquetball/players') return { ok: true, json: async () => ({ success: true, players }) };
+  if (url === '/api/admin/racquetball/withdrawal/preview') return { ok: true, json: async () => ({
+    success: true, name: JSON.parse(options.body).name, fingerprint: 'preview-token', removesRegistration: false,
+    matches: [{ id: 'two', date: '2026-12-19', title: schedule[1].title, hasResult: true }]
+  }) };
+  if (url === '/api/admin/racquetball/withdrawal') {
+    if (withdrawalError) return { ok: false, status: 400, json: async () => ({ error: withdrawalError }) };
+    assert.equal(JSON.parse(options.body).fingerprint, 'preview-token');
+    return { ok: true, json: async () => ({ success: true, removedGames: 1 }) };
+  }
   if (url.startsWith('/api/admin/racquetball/schedule?')) return { ok: true, json: async () => ({ success: true, events: schedule }) };
   if (url === '/api/admin/racquetball/matches') return failResults
     ? { ok: false, status: 500, json: async () => ({ error: 'Test server error' }) }
@@ -119,5 +129,26 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
   await remove.handlers.click();
   assert.equal(get('players').children.length, 0);
   assert.match(get('status').textContent, /removed from the website/);
-  console.log('PASS: score shortcuts and confirmed player removal, including cancellation and errors');
+  get('withdrawName').value = 'Rick';
+  await get('withdrawPreview').handlers.click();
+  assert.match(get('withdrawStatus').textContent, /1 game/);
+  assert.match(get('withdrawGames').children[0].textContent, /score will be deleted/);
+  assert.equal(get('withdrawConfirm').hidden, false);
+  get('withdrawName').handlers.input();
+  assert.equal(get('withdrawConfirm').hidden, true, 'changing the name requires a new preview');
+  await get('withdrawPreview').handlers.click();
+  confirmRemoval = false;
+  const writesBefore = writes.length;
+  await get('withdrawConfirm').handlers.click();
+  assert.equal(writes.length, writesBefore, 'cancelling withdrawal must not delete games');
+  confirmRemoval = true;
+  withdrawalError = 'The player or schedule changed. Preview the withdrawal again.';
+  await get('withdrawConfirm').handlers.click();
+  assert.equal(get('withdrawStatus').textContent, withdrawalError);
+  withdrawalError = '';
+  failResults = false;
+  await get('withdrawConfirm').handlers.click();
+  assert.match(get('withdrawStatus').textContent, /Rick withdrawn; 1 game/);
+  assert.equal(get('withdrawConfirm').hidden, true);
+  console.log('PASS: score navigation, player removal and confirmed withdrawal with preview and errors');
 })().catch(error => { console.error(error); process.exitCode = 1; });
