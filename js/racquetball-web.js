@@ -34,6 +34,8 @@
         paragraph.textContent = text;
         article.appendChild(paragraph);
       }
+      const scoreEditor = window.racquetballCalendarScore.create(event);
+      if (scoreEditor) article.appendChild(scoreEditor);
       return article;
     });
     if (!children.length) {
@@ -133,6 +135,7 @@
   element('today').addEventListener('click', () => { selectedDate = easternToday(); month = selectedDate.slice(0, 7); void loadMonth(); });
   element('refreshSchedule').addEventListener('click', loadMonth);
   document.addEventListener('league-calendar-refresh', loadMonth);
+  document.addEventListener('calendar-admin-signout', renderDay);
   document.addEventListener('league-select-date', event => {
     selectedDate = event.detail;
     month = selectedDate.slice(0, 7);

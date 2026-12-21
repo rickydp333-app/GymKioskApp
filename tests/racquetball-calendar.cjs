@@ -42,7 +42,7 @@ async function checkCalendar(file, kiosk) {
     addEventListener: (name, callback) => { listeners[name] = callback; }
   };
   let selected = '';
-  const window = { leaguePortal: {
+  const window = { racquetballCalendarScore: { create: () => null }, leaguePortal: {
     api: async () => ({ success: true, events }),
     matchesForDate: date => { selected = date; }
   } };

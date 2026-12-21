@@ -300,6 +300,9 @@ Administrators can confirm or correct results for assigned matches and published
 `Week N: Home (home) vs Away (away)` calendar entries under Results and Disputes.
 Use Enter / Edit Scores beside a schedule entry or while editing it to open the
 correct game's score fields. The player dropdowns are for linking accounts.
+On the public calendar, select the date and choose Edit scores (administrator)
+under the game. Sign in with an authorized website administrator account to
+confirm scores directly; the session is kept only in the current page.
 Calendar-only results immediately count in standings using the scheduled names.
 Names matching exactly one registered player share that player's standings; if
 multiple registrations have the same name, the calendar row remains unlinked.
