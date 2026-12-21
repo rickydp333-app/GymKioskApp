@@ -2,6 +2,7 @@
   const element = id => document.getElementById(id);
   let sessionId = null;
   let players = [];
+  let scheduledNames = [];
   let generation = 0;
   let editingId = null;
   let editingEvent = null;
@@ -14,6 +15,7 @@
     generation++;
     sessionId = null;
     players = [];
+    scheduledNames = [];
     element('players').replaceChildren();
     element('count').textContent = '';
     element('search').value = '';
@@ -29,6 +31,7 @@
     element('resultSearch').value = '';
     element('resultStatus').textContent = '';
     clearWithdrawal();
+    renderWithdrawalOptions();
     resetScheduleForm();
   }
 
@@ -98,6 +101,7 @@
       }
       if (!result.success || !Array.isArray(result.players)) throw new Error('The server returned an invalid player list.');
       players = result.players;
+      renderWithdrawalOptions();
       for (const [id, label] of [['eventPlayer1', 'Choose home player'], ['eventPlayer2', 'Choose away player']]) {
         const selected = element(id).value;
         element(id).replaceChildren(new Option(label, ''));
@@ -181,11 +185,25 @@
     element('withdrawConfirm').hidden = true;
     element('withdrawStatus').textContent = '';
   }
-  element('withdrawName').addEventListener('input', clearWithdrawal);
+  function renderWithdrawalOptions() {
+    const select = element('withdrawName'), selected = select.value;
+    const names = new Map();
+    for (const name of [...players.map(player => player.fullName), ...scheduledNames]) {
+      if (typeof name !== 'string' || !name.trim()) continue;
+      const trimmed = name.trim(), key = trimmed.toLocaleLowerCase('en-CA');
+      if (!names.has(key)) names.set(key, trimmed);
+    }
+    const options = [...names.values()].sort((a, b) => a.localeCompare(b, 'en-CA'));
+    select.replaceChildren(new Option('Choose a player', ''), ...options.map(name => new Option(name, name)));
+    select.value = names.get(selected.trim().toLocaleLowerCase('en-CA')) || '';
+    if (selected && !select.value) clearWithdrawal();
+  }
+  element('withdrawName').addEventListener('change', clearWithdrawal);
   element('withdrawPreview').addEventListener('click', async () => {
     clearWithdrawal();
     const current = withdrawalGeneration, login = generation;
     const name = element('withdrawName').value.trim();
+    if (!name) { element('withdrawStatus').textContent = 'Choose a player.'; return; }
     element('withdrawPreview').disabled = true;
     element('withdrawStatus').textContent = 'Checking games...';
     try {
@@ -447,6 +465,9 @@
         return article;
       });
       element('adminMatchResults').replaceChildren(...articles);
+      scheduledNames = result.matches.filter(entry => entry.season === '2026-27')
+        .flatMap(entry => [entry.player1Name, entry.player2Name]);
+      renderWithdrawalOptions();
       filterResults();
       element('resultStatus').textContent = '';
       return true;

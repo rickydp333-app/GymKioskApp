@@ -66,8 +66,8 @@
     <section id="schedulePanel" class="card" aria-labelledby="scheduleHeading" hidden>
       <h2 id="scheduleHeading">Manage Racquetball Schedule</h2>
       <h3>Withdraw a player from the 2026–27 league</h3>
-      <p>Enter the exact name shown in the schedule. Withdrawal permanently removes all of that player's league games and scores, including their opponents' results, and their matching website registration. Calendar and standings will update; the kiosk registration remains.</p>
-      <label>Player name <input id="withdrawName" maxlength="120" autocomplete="off"></label>
+      <p>Choose a registered or scheduled player. Withdrawal permanently removes all of that player's league games and scores, including their opponents' results, and their matching website registration. Calendar and standings will update; the kiosk registration remains.</p>
+      <label>Player name <select id="withdrawName"><option value="">Choose a player</option></select></label>
       <button id="withdrawPreview" type="button">Preview Withdrawal</button>
       <p id="withdrawStatus" role="status" aria-live="polite"></p>
       <ul id="withdrawGames"></ul>

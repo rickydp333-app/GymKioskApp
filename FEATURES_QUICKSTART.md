@@ -286,8 +286,8 @@ ignored. For older registrations without a kiosk ID, uploads using the same emai
 are blocked as well. A new kiosk registration with a different ID can otherwise
 be uploaded normally.
 
-For a league withdrawal, use Preview Withdrawal under Manage Racquetball
-Schedule and enter the exact scheduled name. Review the listed 2026–27 games,
+For a league withdrawal, choose a registered or scheduled player under Manage
+Racquetball Schedule and use Preview Withdrawal. Review the listed 2026–27 games,
 then confirm to permanently remove all those games and scores, including the
 opponents' results, and any matching website registration. Standings are
 recalculated. The kiosk registration remains; its uploads are blocked when its

@@ -41,7 +41,7 @@ const schedule = [
   { id: 'practice', title: 'Practice', kind: 'practice', date: '2026-12-20', startTime: '17:00', endTime: '18:30', location: 'Court', notes: '', player1: '', player2: '' }
 ];
 const matches = schedule.slice(0, 2).map((entry, index) => ({
-  ...entry, player1Name: index ? 'Rick' : 'Mauro', player2Name: index ? 'Keith' : 'Dave', requests: [], status: 'scheduled', result: null
+  ...entry, season: '2026-27', player1Name: index ? 'Rick' : 'Mauro', player2Name: index ? 'Keith' : 'Dave', requests: [], status: 'scheduled', result: null
 }));
 let failResults = false;
 let confirmRemoval = true;
@@ -85,6 +85,7 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
     { document, fetch, Option, AbortSignal, Date, Intl, confirm: () => confirmRemoval });
   await get('loginForm').handlers.submit({ preventDefault() {} });
   await settle();
+  assert.deepEqual(get('withdrawName').children.map(option => option.value), ['', 'Dave', 'Keith', 'Mauro', 'Rick'], 'unregistered scheduled players must be available');
   const entries = get('scheduleEntries').children;
   assert.equal(entries.length, 3);
   const controls = entries[0].children[2].children;
@@ -113,8 +114,13 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
   assert.match(get('scheduleStatus').textContent, /Unable to open score entry/);
   assert.equal(get('resultStatus').textContent, 'Test server error');
 
-  players = [{ fullName: 'Player <One>', email: 'one@example.com', phone: '5195550123', createdAt: '2026-10-10T12:00:00Z' }];
+  players = [
+    { fullName: 'Player <One>', email: 'one@example.com', phone: '5195550123', createdAt: '2026-10-10T12:00:00Z' },
+    { fullName: 'Rick', email: 'rick@example.com', phone: '5195550123', createdAt: '2026-10-10T12:00:00Z' }
+  ];
   await get('refresh').handlers.click();
+  assert(get('withdrawName').children.some(option => option.value === 'Player <One>'), 'registered players without games must be available');
+  assert.equal(get('withdrawName').children.filter(option => option.value === 'Rick').length, 1, 'registered and scheduled names must not be duplicated');
   const remove = get('players').children[0].children[4].children[0];
   assert.equal(remove['aria-label'], 'Remove Player <One> (one@example.com)');
   confirmRemoval = false;
@@ -124,18 +130,23 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
   deleteError = 'This player is linked to a scheduled game.';
   await remove.handlers.click();
   assert.equal(get('status').textContent, deleteError);
-  assert.equal(get('players').children.length, 1);
+  assert.equal(get('players').children.length, 2);
   deleteError = '';
   await remove.handlers.click();
-  assert.equal(get('players').children.length, 0);
+  assert.equal(get('players').children.length, 1);
+  assert(!get('withdrawName').children.some(option => option.value === 'Player <One>'), 'deleted registrations without games must disappear');
   assert.match(get('status').textContent, /removed from the website/);
   get('withdrawName').value = 'Rick';
+  await get('refresh').handlers.click();
+  assert.equal(get('withdrawName').value, 'Rick', 'refreshing players must preserve the selection');
   await get('withdrawPreview').handlers.click();
   assert.match(get('withdrawStatus').textContent, /1 game/);
   assert.match(get('withdrawGames').children[0].textContent, /score will be deleted/);
   assert.equal(get('withdrawConfirm').hidden, false);
-  get('withdrawName').handlers.input();
+  get('withdrawName').value = 'Keith';
+  get('withdrawName').handlers.change();
   assert.equal(get('withdrawConfirm').hidden, true, 'changing the name requires a new preview');
+  get('withdrawName').value = 'Rick';
   await get('withdrawPreview').handlers.click();
   confirmRemoval = false;
   const writesBefore = writes.length;
@@ -150,5 +161,7 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
   await get('withdrawConfirm').handlers.click();
   assert.match(get('withdrawStatus').textContent, /Rick withdrawn; 1 game/);
   assert.equal(get('withdrawConfirm').hidden, true);
+  get('logOut').handlers.click();
+  assert.deepEqual(get('withdrawName').children.map(option => option.value), [''], 'logging out clears player names');
   console.log('PASS: score navigation, player removal and confirmed withdrawal with preview and errors');
 })().catch(error => { console.error(error); process.exitCode = 1; });
