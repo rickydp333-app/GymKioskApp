@@ -30,7 +30,8 @@ class FixedDate extends Date {
 const events = [
   { date: '2026-12-07', title: 'Week 1: Hussain (home) vs John (away)', kind: 'event', startTime: '17:00', endTime: '18:30', location: 'Court', notes: '', result: { games: [[15, 10], [15, 10]], forfeit: false } },
   { date: '2026-12-07', title: 'League match', kind: 'match', player1Name: 'Rick', player2Name: 'Nate', startTime: '19:00', endTime: '20:30', location: 'Court', notes: '' },
-  { date: '2026-12-08', title: 'Practice <group>', kind: 'practice', startTime: '17:00', endTime: '18:30', location: '', notes: '' }
+  { date: '2026-12-08', title: 'Practice <group>', kind: 'practice', startTime: '17:00', endTime: '18:30', location: '', notes: '' },
+  { date: '2026-12-09', title: 'League match', kind: 'match', player1Name: 'Adam', player2Name: 'Dave', startTime: '17:00', endTime: '18:30', location: 'Court', notes: '', result: { forfeit: true, winner: 2, games: [] } }
 ];
 
 async function checkCalendar(file, kiosk) {
@@ -57,10 +58,16 @@ async function checkCalendar(file, kiosk) {
   assert(day, `${file} should render the scheduled date`);
   assert(day.textContent.includes('Hussain (home) vs John (away)'));
   assert(day.textContent.includes('Rick vs Nate'));
+  assert(day.textContent.includes('Scores (home–away): 15–10, 15–10'));
+  assert(day.attributes['aria-label'].includes('Scores (home–away): 15–10, 15–10'));
+  assert(!day.children.find(child => child.textContent.includes('Rick vs Nate')).textContent.includes('Scores'), 'unplayed games must not show a score');
   assert(!day.textContent.includes('1 event') && !day.textContent.includes('2 events'));
   assert(day.attributes['aria-label'].includes('Hussain') && day.attributes['aria-label'].includes('Nate'));
   const practice = calendar.children.find(child => child.attributes['aria-label']?.includes('December 8, 2026'));
   assert(practice.textContent.includes('Practice <group>'), 'non-match titles should remain visible as text');
+  const forfeit = calendar.children.find(child => child.attributes['aria-label']?.includes('December 9, 2026'));
+  assert(forfeit.textContent.includes('Adam vs Dave · Forfeit: away wins'));
+  assert(forfeit.attributes['aria-label'].includes('Forfeit: away wins'));
   day.listeners.click();
   assert.equal(selected, '2026-12-07', 'selecting the day still opens its matches');
   const details = get(kiosk ? 'racquetballScheduleEmpty' : 'dayEvents').textContent;

@@ -41,9 +41,17 @@
       if (day !== null) {
         const date = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth(), day);
         const events = leagueEvents.filter(entry => entry.date === `${displayedMonth.getFullYear()}-${String(displayedMonth.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
-        const labels = events.map(entry => entry.player1Name && entry.player2Name
-          ? `${entry.player1Name} vs ${entry.player2Name}`
-          : entry.title.replace(/^Week \d+:\s*/, ''));
+        const labels = events.map(entry => {
+          const name = entry.player1Name && entry.player2Name
+            ? `${entry.player1Name} vs ${entry.player2Name}`
+            : entry.title.replace(/^Week \d+:\s*/, '');
+          const score = entry.result
+            ? entry.result.forfeit
+              ? `Forfeit: ${entry.result.winner === 1 ? 'home' : 'away'} wins`
+              : `Scores (home–away): ${entry.result.games.map(game => game.join('–')).join(', ')}`
+            : '';
+          return score ? `${name} · ${score}` : name;
+        });
         cell.textContent = String(day);
         for (const label of labels) {
           const item = document.createElement('span');

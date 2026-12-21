@@ -65,9 +65,17 @@
       } else {
         const date = `${month}-${String(day).padStart(2, '0')}`;
         const entries = events.filter(event => event.date === date);
-        const labels = entries.map(event => event.player1Name && event.player2Name
-          ? `${event.player1Name} vs ${event.player2Name}`
-          : event.title.replace(/^Week \d+:\s*/, ''));
+        const labels = entries.map(event => {
+          const name = event.player1Name && event.player2Name
+            ? `${event.player1Name} vs ${event.player2Name}`
+            : event.title.replace(/^Week \d+:\s*/, '');
+          const score = event.result
+            ? event.result.forfeit
+              ? `Forfeit: ${event.result.winner === 1 ? 'home' : 'away'} wins`
+              : `Scores (home–away): ${event.result.games.map(game => game.join('–')).join(', ')}`
+            : '';
+          return score ? `${name} · ${score}` : name;
+        });
         button.textContent = String(day);
         button.setAttribute('aria-label', [dateLabel(date, { month: 'long', day: 'numeric', year: 'numeric' }), ...labels].join(', '));
         button.setAttribute('aria-pressed', String(date === selectedDate));

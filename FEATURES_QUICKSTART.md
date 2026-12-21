@@ -292,7 +292,7 @@ records persist on Render's configured data disk and survive server restarts.
 
 The public calendar is at https://app.rdpsplace.me/racquetball, linked from the
 gym website home page and the administrator page. Calendar dates show player
-names or event titles; narrow screens can scroll the calendar horizontally.
+names or event titles and confirmed scores (home player first); narrow screens can scroll the calendar horizontally.
 Visitors can browse months, select a date for event details, use Today, and refresh for schedule updates.
 The calendar starts empty; no placeholder matches are published.
 
