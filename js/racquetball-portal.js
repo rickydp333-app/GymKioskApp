@@ -15,7 +15,7 @@
     <p id="leagueStatus" role="status" aria-live="polite"></p>
     <section id="leaguePoints" class="league-panel">
       <h2>League Points · 2026–27</h2>
-      <p>Best of three: first two games to 15, tiebreaker to 11. Every game must be won by two points.</p>
+      <p>Best of three: every game is played to 15 points and must be won by two points.</p>
       <ul class="league-points">
         <li><strong>5 points:</strong> Winning in two consecutive games, or by opponent forfeit.</li>
         <li><strong>4 points:</strong> Winning in a three-game tiebreaker.</li>
@@ -37,7 +37,7 @@
       <p>Original plain-language guide, checked against Racquetball Canada and the IRF on October 10, 2026. This is a summary, not an official rulebook or substitute for a referee.</p>
       <h3>Official rules and our league format</h3>
       <p>Racquetball Canada follows International Racquetball Federation rules. IRF competition uses rally scoring, best of five games to 11, won by two. Canada’s introductory page also describes an older 15-point format; always check the current rulebook and event regulations.</p>
-      <p><strong>Our league uses a different match format:</strong> best of three, first two games to 15 and the tiebreaker to 11, with a two-point winning margin in every game. The league points shown on this page are local standings rules, not Canadian federation ranking points.</p>
+      <p><strong>Our league uses a different match format:</strong> best of three, every game to 15, with a two-point winning margin in every game. The league points shown on this page are local standings rules, not Canadian federation ranking points.</p>
       <h3>Court, equipment, and safety</h3>
       <p>Standard indoor courts are 20 feet wide, 40 feet long, and 20 feet high. Wear approved protective eyewear and the racquet’s wrist tether. Give your opponent room to swing and access the ball; stop a rally rather than risk a collision or striking another player.</p>
       <h3>Serving</h3>

@@ -217,6 +217,17 @@ async function run() {
   const standings = await (await fetch(`${base}/api/racquetball/standings`)).json();
   assert.equal(standings.standings.find(row => row.name === 'Home Player').points, 5);
   assert.equal(standings.standings.find(row => row.name === 'Away Player').points, 1);
+  const thirdGameScores = [[12, 15], [15, 11], [10, 15]];
+  response = await fetch(resultUrl, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${admin}` },
+    body: JSON.stringify({ games: thirdGameScores })
+  });
+  assert.equal(response.status, 200, 'a 15-point third game must be accepted');
+  const updatedSchedule = await (await fetch(`${base}/api/racquetball/schedule?month=2026-12`)).json();
+  assert.deepEqual(updatedSchedule.events[0].result.games, thirdGameScores);
+  const updatedStandings = await (await fetch(`${base}/api/racquetball/standings`)).json();
+  assert.equal(updatedStandings.standings.find(row => row.name === 'Home Player').points, 2);
+  assert.equal(updatedStandings.standings.find(row => row.name === 'Away Player').points, 4);
 
   await stopServer();
   await startServer();

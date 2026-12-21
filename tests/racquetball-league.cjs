@@ -18,13 +18,15 @@ const clearMail = () => league.pendingMail().forEach(message => league.mailSent(
 async function run() {
   assert.deepEqual(scoreResult({ games: [[15, 10], [15, 10]] }).points, [5, 1]);
   assert.deepEqual(scoreResult({ games: [[15, 9], [15, 10]] }).points, [5, 0]);
-  assert.deepEqual(scoreResult({ games: [[15, 10], [10, 15], [11, 9]] }).points, [4, 2]);
+  assert.deepEqual(scoreResult({ games: [[15, 10], [10, 15], [15, 9]] }).points, [4, 2]);
   assert.deepEqual(scoreResult({ games: [[13, 15], [16, 18]] }).points, [1, 5]);
-  assert.deepEqual(scoreResult({ games: [[15, 13], [13, 15], [12, 14]] }).points, [2, 4]);
+  assert.deepEqual(scoreResult({ games: [[15, 13], [13, 15], [14, 16]] }).points, [2, 4]);
+  assert.deepEqual(scoreResult({ games: [[12, 15], [15, 11], [10, 15]] }).points, [2, 4]);
   assert.deepEqual(scoreResult({ forfeit: true, winner: 2 }).points, [0, 5]);
   for (const games of [
     [[15,14],[15,10]], [[16,10],[15,10]], [[15,10]], [[15,10],[15,10],[11,9]],
-    [[15,10],[10,15]], [[15,10],[10,15],[11,10]], [[15.5,10],[15,10]]
+    [[15,10],[10,15]], [[15,10],[10,15],[11,9]], [[15,10],[10,15],[15,14]],
+    [[15,10],[10,15],[16,13]], [[15.5,10],[15,10]]
   ]) assert.throws(() => scoreResult({ games }), undefined, JSON.stringify(games));
   store = createRacquetballStore({ dataDir: temp, now: () => clock, isAdmin: () => true });
   for (const [email, name] of [[one, 'Player One'], [two, 'Player Two'], [three, 'Player Three']]) {
@@ -103,7 +105,7 @@ async function run() {
   assert.equal(league.standings().standings[0].points, 5);
   assert.equal(league.standings().standings[0].differential, 10);
   assert.throws(() => league.submitScore(id, one, { forfeit: true, winner: 2 }), /administrator/);
-  league.correctResult(id, { games: [[15,10],[10,15],[9,11]] });
+  league.correctResult(id, { games: [[15,10],[10,15],[9,15]] });
   assert.equal(league.standings().standings[0].name, 'Player Two');
   assert.equal(league.standings().standings[0].points, 4);
   assert.equal(league.standings().standings.find(row => row.name === 'Player One').points, 2);

@@ -70,11 +70,11 @@ const submit = form => form.handlers.submit({ preventDefault() {} });
   assert.deepEqual(writes[1], { forfeit: true, winner: 2 });
   const existing = window.racquetballCalendarScore.create({
     id: 'game-1', kind: 'match', title: 'Rematch', player1Name: 'Mauro', player2Name: 'Dave',
-    result: { forfeit: false, games: [[15, 5], [10, 15], [11, 9]] }
+    result: { forfeit: false, games: [[15, 5], [10, 15], [15, 9]] }
   });
   existing.children[0].handlers.click();
   const existingForm = existing.children[1];
-  assert.equal(existingForm.children[5].children[0].value, 11);
+  assert.equal(existingForm.children[5].children[0].value, 15);
   invalid = true;
   await submit(existingForm);
   assert.equal(existingForm.children.at(-1).textContent, 'Invalid scores');

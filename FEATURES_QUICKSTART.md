@@ -330,7 +330,7 @@ results are public; contact details and credential hashes remain private.
 
 Admins assign two registered players to each match. Scheduling and accepted
 changes reject overlapping player bookings or the same named court. Use
-consistent court names. Matches use best-of-three: games 1/2 to 15, game 3 to 11,
+consistent court names. Matches use best-of-three: every game to 15,
 with a two-point winning margin in every game. Straight wins/forfeits earn 5
 points; tiebreak wins 4; tiebreak losses 2; straight losses scoring at least 20
 total points earn 1, otherwise 0. Forfeiting earns 0 without artificial scores.
